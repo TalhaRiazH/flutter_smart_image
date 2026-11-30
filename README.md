@@ -1,8 +1,12 @@
 # flutter_smart_image
 
-**One widget** for Flutter images: asset, network, and SVG — with **path aliases**, placeholders, and error UI.
+**One widget** for Flutter images — asset, network, disk-cached network, file,
+memory, SVG (path / string / bytes), custom `ImageProvider`, fade-in, and
+`DecorationImage` helpers — with **path aliases**, placeholders, and error UI.
 
-Use `SmartImage(path: …)` anywhere you’d use `Image.asset` / `Image.network` / `SvgPicture`. The name is picked up by unused-asset scanners (`flutter_smart_unused_assets_check`) as a real loader API.
+Use `SmartImage(path: …)` anywhere you’d use `Image.*` / `SvgPicture.*` /
+`CachedNetworkImage`. The name is picked up by unused-asset scanners
+(`flutter_smart_unused_assets_check`) as a real loader API.
 
 ## Install
 
@@ -17,20 +21,33 @@ import 'package:flutter_smart_image/flutter_smart_image.dart';
 
 // Auto-detect: asset / https / .svg
 SmartImage(path: 'assets/images/logo.png', width: 64, height: 64);
-
 SmartImage(path: 'https://example.com/hero.webp', fit: BoxFit.cover);
-
 SmartImage(path: 'assets/icons/star.svg', width: 24, height: 24);
 
 // Explicit
 SmartImage.asset('assets/images/logo.png');
 SmartImage.network('https://example.com/a.png');
+SmartImage.cachedNetwork('https://example.com/a.png'); // disk cache
 SmartImage.svg('assets/icons/star.svg');
+SmartImage.file('/tmp/photo.png'); // not on web
+SmartImage.memory(bytes);
+SmartImage.svgString('<svg …></svg>');
+SmartImage.svgMemory(svgBytes);
+SmartImage.provider(NetworkImage(url));
+SmartImage.fadeIn(
+  path: url,
+  fadePlaceholder: const AssetImage('assets/images/placeholder.png'),
+);
+
+// BoxDecoration
+Container(
+  decoration: BoxDecoration(
+    image: smartDecorationImage('assets/images/bg.png', fit: BoxFit.cover),
+  ),
+);
 ```
 
 ## Path aliases (asset packs)
-
-Same idea as unused-assets `path_aliases`: Dart keeps logical paths; disk may differ.
 
 ```dart
 SmartImageScope(
@@ -38,6 +55,7 @@ SmartImageScope(
     pathAliases: {
       'assets/images/': 'assets/bundled_media/',
     },
+    useDiskCache: true, // network rasters → CachedNetworkImage
   ),
   child: MaterialApp(
     home: Scaffold(
@@ -47,15 +65,6 @@ SmartImageScope(
       ),
     ),
   ),
-);
-```
-
-Or per widget:
-
-```dart
-SmartImage(
-  path: 'assets/images/logo.png',
-  pathAliases: {'assets/images/': 'assets/bundled_media/'},
 );
 ```
 
@@ -69,7 +78,22 @@ SmartImage(
 );
 ```
 
-Defaults can live on `SmartImageScope` / `SmartImageConfig`.
+## Coverage map
+
+| Flutter / package API | SmartImage |
+|----------------------|------------|
+| `Image.asset` | `.asset` / auto path |
+| `Image.network` | `.network` / auto URL |
+| `CachedNetworkImage` | `.cachedNetwork` / `useDiskCache` |
+| `Image.file` | `.file` (path string) |
+| `Image.memory` | `.memory` |
+| `Image` + provider | `.provider` |
+| `FadeInImage` | `.fadeIn` |
+| `DecorationImage` | `smartDecorationImage` |
+| `SvgPicture.asset` / `.network` | `.svg` / `.svg` + URL / auto `.svg` |
+| `SvgPicture.file` | `.file` with `.svg` |
+| `SvgPicture.string` | `.svgString` |
+| `SvgPicture.memory` | `.svgMemory` |
 
 ## With unused-asset scanning
 
@@ -80,9 +104,6 @@ usage_apis:
 path_aliases:
   assets/images/: assets/bundled_media/
 ```
-
-`SmartImage` is also included in recent built-in heuristics of
-`flutter_smart_unused_assets_check`.
 
 ## Author
 

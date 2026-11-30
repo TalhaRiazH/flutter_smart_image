@@ -11,6 +11,8 @@ class SmartImageConfig {
     this.errorBuilder,
     this.fit = BoxFit.contain,
     this.gaplessPlayback = true,
+    this.useDiskCache = false,
+    this.fadeInDuration = Duration.zero,
   });
 
   /// Logical → physical asset path prefixes.
@@ -32,6 +34,14 @@ class SmartImageConfig {
   /// Passed to raster [Image] widgets.
   final bool gaplessPlayback;
 
+  /// When true, network raster paths use disk-cached loading
+  /// (`CachedNetworkImage`) instead of [Image.network].
+  final bool useDiskCache;
+
+  /// When non-zero, path-based network/asset rasters fade in over this
+  /// duration ([FadeInImage]).
+  final Duration fadeInDuration;
+
   /// Merge [overlay] on top of this config.
   SmartImageConfig merge(SmartImageConfig overlay) {
     return SmartImageConfig(
@@ -40,6 +50,8 @@ class SmartImageConfig {
       errorBuilder: overlay.errorBuilder ?? errorBuilder,
       fit: overlay.fit,
       gaplessPlayback: overlay.gaplessPlayback,
+      useDiskCache: overlay.useDiskCache,
+      fadeInDuration: overlay.fadeInDuration,
     );
   }
 

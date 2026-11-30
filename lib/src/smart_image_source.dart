@@ -1,4 +1,4 @@
-/// How [SmartImage] should load a path.
+/// How [SmartImage] should load a source.
 enum SmartImageSourceKind {
   /// Bundle asset (`Image.asset` / `SvgPicture.asset`).
   asset,
@@ -6,7 +6,22 @@ enum SmartImageSourceKind {
   /// Remote URL (`Image.network` / `SvgPicture.network`).
   network,
 
-  /// Explicit SVG asset or network (also auto-detected from `.svg`).
+  /// Disk-cached remote URL (`CachedNetworkImage`).
+  cachedNetwork,
+
+  /// Local filesystem (`Image.file` / `SvgPicture.file`).
+  file,
+
+  /// Encoded bytes (`Image.memory` / `SvgPicture.memory`).
+  memory,
+
+  /// Inline SVG markup (`SvgPicture.string`).
+  svgString,
+
+  /// Custom [ImageProvider] (`Image` widget).
+  provider,
+
+  /// Explicit SVG path mode (asset or network based on path).
   svg,
 }
 
@@ -43,6 +58,7 @@ class SmartImagePathResolver {
   SmartImageResolvedSource resolve(
     String raw, {
     SmartImageSourceKind? forceKind,
+    bool useDiskCache = false,
   }) {
     final path = applyAliases(_normalize(raw));
     final lower = path.toLowerCase();
@@ -50,6 +66,17 @@ class SmartImagePathResolver {
         lower.startsWith('https://') ||
         lower.startsWith('data:');
     final looksSvg = lower.split('?').first.endsWith('.svg');
+    final looksFile = lower.startsWith('file:') ||
+        (forceKind == SmartImageSourceKind.file);
+
+    if (forceKind == SmartImageSourceKind.cachedNetwork ||
+        (forceKind == null && looksNetwork && useDiskCache && !looksSvg)) {
+      return SmartImageResolvedSource(
+        kind: SmartImageSourceKind.cachedNetwork,
+        path: path,
+        isSvg: looksSvg,
+      );
+    }
 
     if (forceKind == SmartImageSourceKind.network ||
         (forceKind == null && looksNetwork)) {
@@ -70,6 +97,17 @@ class SmartImagePathResolver {
       );
     }
 
+    if (forceKind == SmartImageSourceKind.file || looksFile) {
+      final filePath = path.startsWith('file:')
+          ? Uri.parse(path).toFilePath()
+          : path;
+      return SmartImageResolvedSource(
+        kind: SmartImageSourceKind.file,
+        path: filePath,
+        isSvg: looksSvg,
+      );
+    }
+
     if (forceKind == SmartImageSourceKind.asset || !looksNetwork) {
       return SmartImageResolvedSource(
         kind: SmartImageSourceKind.asset,
@@ -79,7 +117,9 @@ class SmartImagePathResolver {
     }
 
     return SmartImageResolvedSource(
-      kind: SmartImageSourceKind.network,
+      kind: useDiskCache
+          ? SmartImageSourceKind.cachedNetwork
+          : SmartImageSourceKind.network,
       path: path,
       isSvg: looksSvg,
     );

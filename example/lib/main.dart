@@ -66,6 +66,26 @@ class HomePage extends StatelessWidget {
             width: 96,
             height: 96,
           ),
+          const SizedBox(height: 24),
+          const Text('Cached network', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          SmartImage.cachedNetwork(
+            'https://docs.flutter.dev/assets/images/dash/dash-fainting.gif',
+            height: 80,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stack) => const _Box(
+              child: Text('Cached network failed'),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Text('Inline SVG', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          SmartImage.svgString(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+            '<circle cx="12" cy="12" r="10" fill="#0F766E"/></svg>',
+            width: 48,
+            height: 48,
+          ),
         ],
       ),
     );
