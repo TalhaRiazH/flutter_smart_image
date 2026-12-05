@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_smart_image/flutter_smart_image.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const DemoApp());
 

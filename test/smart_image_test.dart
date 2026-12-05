@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_smart_image/flutter_smart_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('SmartImagePathResolver', () {
@@ -252,4 +252,146 @@ void main() {
     );
     expect(seen.pathAliases['assets/images/'], 'assets/bundled_media/');
   });
+
+  testWidgets('SmartImage.asset missing path shows default error UI',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SmartImage.asset(
+            'assets/does_not_exist.png',
+            width: 40,
+            height: 40,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(SmartImage), findsOneWidget);
+    expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+  });
+
+  testWidgets('SmartImage.svg asset path builds SvgPicture', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SmartImage.svg(
+            'assets/icons/missing.svg',
+            width: 24,
+            height: 24,
+            errorBuilder: _iconError,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SvgPicture), findsOneWidget);
+  });
+
+  testWidgets('SmartImage auto-detects .svg path as SvgPicture', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SmartImage(
+            path: 'assets/icons/auto.svg',
+            width: 20,
+            height: 20,
+            errorBuilder: _iconError,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SvgPicture), findsOneWidget);
+  });
+
+  testWidgets('SmartImage.file builds filesystem image widget', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SmartImage.file(
+            '/tmp/flutter_smart_image_missing.png',
+            width: 32,
+            height: 32,
+            errorBuilder: _iconError,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SmartImage), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('SmartImage.file .svg uses SvgPicture', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SmartImage.file(
+            '/tmp/flutter_smart_image_missing.svg',
+            width: 24,
+            height: 24,
+            errorBuilder: _iconError,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SvgPicture), findsOneWidget);
+  });
+
+  testWidgets('SmartImage.path with aliases remaps before asset load',
+      (tester) async {
+    await tester.pumpWidget(
+      SmartImageScope(
+        config: const SmartImageConfig(
+          pathAliases: {'assets/images/': 'assets/bundled_media/'},
+        ),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SmartImage(
+              path: 'assets/images/logo.png',
+              width: 24,
+              height: 24,
+              errorBuilder: _iconError,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  test('SmartImageConfig.merge overlays aliases and defaults', () {
+    const base = SmartImageConfig(
+      pathAliases: {'a/': 'b/'},
+      useDiskCache: false,
+      fit: BoxFit.contain,
+    );
+    final merged = base.merge(
+      const SmartImageConfig(
+        pathAliases: {'c/': 'd/'},
+        useDiskCache: true,
+        fit: BoxFit.cover,
+      ),
+    );
+    expect(merged.pathAliases, {'a/': 'b/', 'c/': 'd/'});
+    expect(merged.useDiskCache, isTrue);
+    expect(merged.fit, BoxFit.cover);
+  });
+
+  test('smartDecorationImage applies aliases', () {
+    final d = smartDecorationImage(
+      'assets/images/bg.png',
+      pathAliases: {'assets/images/': 'assets/bundled_media/'},
+    );
+    expect(d.image, isA<AssetImage>());
+    expect((d.image as AssetImage).assetName, 'assets/bundled_media/bg.png');
+  });
+}
+
+Widget _iconError(BuildContext context, Object error, StackTrace? stack) {
+  return const Icon(Icons.error_outline);
 }

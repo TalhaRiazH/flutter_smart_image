@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'loaders/file_image_loader.dart'
-    if (dart.library.html) 'loaders/file_image_loader_stub.dart' as file_loader;
+import 'loaders/file_image_loader_stub.dart'
+    if (dart.library.io) 'loaders/file_image_loader.dart' as file_loader;
 import 'smart_image_config.dart';
 import 'smart_image_source.dart';
 

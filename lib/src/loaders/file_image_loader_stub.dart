@@ -1,8 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-Never _unsupported() =>
-    throw UnsupportedError('Filesystem images are not supported on web.');
+Never _unsupported() => throw UnsupportedError(
+      'Filesystem images are not supported on web / WASM.',
+    );
 
 /// Web stub.
 Widget loadRasterFile({

@@ -1,3 +1,8 @@
+## 0.2.1
+
+* Fix pub score: WASM-safe IO imports (default stub, `dart.library.io` only).
+* Migrate UI imports to `material_ui` for current Flutter static analysis.
+
 ## 0.2.0
 
 * Cover all common Flutter image sources in one API:
